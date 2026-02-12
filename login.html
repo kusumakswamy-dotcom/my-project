@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>College Student Manager • Degree Level</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --danger: #ef4444;
+      --success: #10b981;
+      --light: #f8fafc;
+      --dark: #1e293b;
+      --gray: #64748b;
+      --bg: var(--light);
+      --card: white;
+      --text: var(--dark);
+      --border: #e2e8f0;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --gray: #94a3b8;
+      --border: #334155;
+      --primary: #818cf8;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 260px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      padding: 2rem 1rem;
+      position: fixed;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .sidebar h2 { color: var(--primary); margin-bottom: 1.8rem; padding-left: 1rem; }
+
+    .nav-link {
+      display: block;
+      padding: 0.9rem 1.2rem;
+      color: var(--text);
+      text-decoration: none;
+      border-radius: 8px;
+      margin: 0.3rem 0;
+      transition: all 0.2s;
+    }
+
+    .nav-link:hover { background: rgba(99,102,241,0.1); }
+    .nav-link.active { background: var(--primary); color: white; }
+
+    .content {
+      flex: 1;
+      padding: 2.5rem;
+      margin-left: 260px;
+    }
+
+    .page {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+
+    .hidden { display: none !important; }
+
+    h1, h2 { color: var(--primary); margin-bottom: 1.6rem; }
+
+    .form-group { margin-bottom: 1.3rem; }
+
+    label {
+      display: block;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--gray);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+    }
+
+    .btn {
+      padding: 0.9rem 1.6rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary  { background: var(--primary); color: white; }
+    .btn-primary:hover  { background: var(--primary-dark); }
+    .btn-success  { background: var(--success); color: white; }
+    .btn-danger   { background: var(--danger); color: white; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.4rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .search-box {
+      margin: 1.5rem 0;
+      max-width: 450px;
+    }
+
+    .search-box input {
+      padding-left: 2.8rem;
+      background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2364758b' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E") no-repeat 1rem center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+
+    th, td {
+      padding: 1.1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(99,102,241,0.06);
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    tr:hover { background: rgba(99,102,241,0.03); }
+
+    .actions button { padding: 0.55rem 1.1rem; margin-right: 0.6rem; border-radius: 6px; font-size: 0.92rem; }
+
+    .no-data { text-align: center; color: var(--gray); padding: 4rem; font-style: italic; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.6rem;
+      margin: 2rem 0;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.6rem;
+      text-align: center;
+    }
+
+    .stat-number { font-size: 2.8rem; color: var(--primary); font-weight: bold; }
+
+    .chart-container { max-width: 700px; margin: 2.5rem auto; }
+
+    .auth-section {
+      max-width: 450px;
+      margin: 12vh auto;
+      background: var(--card);
+      padding: 2.5rem;
+      border-radius: 12px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.1);
+    }
+
+    @media (max-width: 768px) {
+      .app { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: relative; border-right: none; border-bottom: 1px solid var(--border); }
+      .content { margin-left: 0; padding: 1.5rem; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+
+<!-- Login / Signup -->
+<div class="auth-section" id="authSection">
+  <h1>College Student Manager</h1>
+
+  <div id="loginForm">
+    <h2>Login</h2>
+    <form id="frmLogin">
+      <div class="form-group"><label>Username</label><input type="text" id="loginUsername" required autocomplete="off"/></div>
+      <div class="form-group"><label>Password</label><input type="password" id="loginPassword" required/></div>
+      <button type="submit" class="btn btn-primary">Login</button>
+    </form>
+    <div style="text-align:center; margin-top:1.2rem; color:var(--primary); cursor:pointer;" onclick="showSignup()">Don't have an account? Sign up</div>
+  </div>
+
+  <div id="signupForm" class="hidden">
+    <h2>Sign Up</h2>
+    <form id="frmSignup">
+      <div class="form-group"><label>Username</label><input type="text" id="signupUsername" required autocomplete="off"/></div>
+      <div class="form-group"><label>Password</label><input type="password" id="signupPassword" required minlength="4"/></div>
+      <div class="form-group"><label>Confirm Password</label><input type="password" id="signupConfirmPassword" required minlength="4"/></div>
+      <button type="submit" class="btn btn-success">Create Account</button>
+    </form>
+    <div style="text-align:center; margin-top:1.2rem; color:var(--primary); cursor:pointer;" onclick="showLogin()">Already have an account? Login</div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div class="app hidden" id="mainApp">
+  <nav class="sidebar">
+    <h2>College Dashboard</h2>
+    <a href="#home" class="nav-link active" onclick="navigate('home')">Home</a>
+    <a href="#students" class="nav-link" onclick="navigate('students')">Students</a>
+    <a href="#reports" class="nav-link" onclick="navigate('reports')">Reports & Analytics</a>
+    <a href="#profile" class="nav-link" onclick="navigate('profile')">Profile</a>
+    <a class="nav-link" style="color:var(--danger); margin-top:2rem;" onclick="logout()">Logout</a>
+  </nav>
+
+  <main class="content">
+    <!-- Home -->
+    <section id="page-home" class="page">
+      <h1>Welcome back, <span id="welcomeUsername"></span></h1>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-number" id="totalStudents">0</div><p>Total Students</p></div>
+        <div class="stat-card"><div class="stat-number" id="avgAge">0</div><p>Average Age</p></div>
+        <div class="stat-card"><div class="stat-number" id="uniquePrograms">0</div><p>Degree Programs</p></div>
+        <div class="stat-card"><div class="stat-number" id="uniqueBranches">0</div><p>Branches/Majors</p></div>
+      </div>
+    </section>
+
+    <!-- Students -->
+    <section id="page-students" class="page hidden">
+      <h1>Degree Students Management</h1>
+
+      <form id="studentForm">
+        <input type="hidden" id="editIndex"/>
+        <div class="form-grid">
+          <div class="form-group"><label>Full Name</label><input type="text" id="name" required placeholder="Aarav Sharma"/></div>
+          <div class="form-group"><label>Roll / Enrollment No</label><input type="text" id="roll" required placeholder="CS22045"/></div>
+          <div class="form-group"><label>Age</label><input type="number" id="age" min="17" max="30" required/></div>
+          <div class="form-group"><label>Gender</label>
+            <select id="gender" required><option value="" disabled selected>Select</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select>
+          </div>
+          <div class="form-group"><label>Degree Program</label>
+            <select id="degree" required><option value="" disabled selected>Select Degree</option><option value="B.Tech">B.Tech</option><option value="B.Sc">B.Sc</option><option value="B.Com">B.Com</option><option value="BCA">BCA</option><option value="BA">BA</option><option value="BBA">BBA</option></select>
+          </div>
+          <div class="form-group"><label>Branch / Major</label><input type="text" id="branch" required placeholder="Computer Science"/></div>
+          <div class="form-group"><label>Semester / Year</label>
+            <select id="semester" required><option value="" disabled selected>Select</option><option value="1">1st Semester</option><option value="2">2nd Semester</option><option value="3">3rd Semester</option><option value="4">4th Semester</option><option value="5">5th Semester</option><option value="6">6th Semester</option><option value="7">7th Semester</option><option value="8">8th Semester</option><option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option><option value="3rd Year">3rd Year</option><option value="4th Year">4th Year</option></select>
+          </div>
+          <div class="form-group"><label>Email</label><input type="email" id="email" required placeholder="student@college.edu"/></div>
+          <div class="form-group"><label>Mobile Number</label><input type="tel" id="mobile" pattern="[0-9]{10}" required placeholder="9876543210"/></div>
+          <div class="form-group"><label>Admission Year</label><input type="number" id="admissionYear" min="2015" max="2030" required placeholder="2023"/></div>
+        </div>
+        <button type="submit" class="btn btn-primary" id="submitBtn">Add Student</button>
+      </form>
+
+      <div class="search-box">
+        <input type="text" id="search" placeholder="Search by name, roll, branch..." oninput="renderStudents(this.value)"/>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Roll No</th>
+            <th>Degree</th>
+            <th>Branch</th>
+            <th>Sem/Year</th>
+            <th>Email</th>
+            <th>Prediction</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="studentBody"></tbody>
+      </table>
+      <div id="noData" class="no-data hidden">No students found. Add your first degree student!</div>
+    </section>
+
+    <!-- Reports -->
+    <section id="page-reports" class="page hidden">
+      <h1>Analytics Dashboard</h1>
+      <div class="chart-container"><canvas id="programChart"></canvas></div>
+      <div class="chart-container"><canvas id="branchChart"></canvas></div>
+    </section>
+
+    <!-- Profile -->
+    <section id="page-profile" class="page hidden">
+      <h1>Profile & Settings</h1>
+      <form id="profileForm" style="max-width:500px;">
+        <div class="form-group"><label>Username</label><input type="text" id="profileUsername" disabled/></div>
+        <div class="form-group"><label>New Password (optional)</label><input type="password" id="newPassword" minlength="4" placeholder="Leave blank to keep current"/></div>
+        <div class="form-group"><label>Confirm New Password</label><input type="password" id="confirmNewPassword" minlength="4"/></div>
+        <button type="submit" class="btn btn-primary">Update Profile</button>
+      </form>
+      <div style="margin-top:2.5rem;">
+        <h2>Appearance</h2>
+        <button class="btn btn-outline" onclick="toggleTheme()">Toggle Dark / Light Mode</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// ── Auth & Storage ────────────────────────────────────────
+const USERS_KEY = 'college_users';
+const THEME_KEY = 'college_theme';
+
+function getUsers() { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; }
+function saveUsers(users) { localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+function getCurrentUser() { return localStorage.getItem('current_user'); }
+function setCurrentUser(username) { localStorage.setItem('current_user', username); }
+
+function logout() {
+  localStorage.removeItem('current_user');
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('authSection').classList.remove('hidden');
+  showLogin();
+}
+
+function showLogin() {
+  document.getElementById('loginForm').classList.remove('hidden');
+  document.getElementById('signupForm').classList.add('hidden');
+}
+
+function showSignup() {
+  document.getElementById('loginForm').classList.add('hidden');
+  document.getElementById('signupForm').classList.remove('hidden');
+}
+
+// Login
+document.getElementById('frmLogin').addEventListener('submit', e => {
+  e.preventDefault();
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const users = getUsers();
+  const user = users.find(u => u.username === username && u.password === password);
+  if (user) {
+    setCurrentUser(username);
+    initApp();
+  } else alert('Invalid credentials');
+});
+
+// Signup
+document.getElementById('frmSignup').addEventListener('submit', e => {
+  e.preventDefault();
+  const username = document.getElementById('signupUsername').value.trim();
+  const pass = document.getElementById('signupPassword').value;
+  const confirm = document.getElementById('signupConfirmPassword').value;
+
+  if (pass !== confirm) return alert('Passwords do not match');
+  if (pass.length < 4) return alert('Password too short (min 4 chars)');
+
+  const users = getUsers();
+  if (users.some(u => u.username === username)) return alert('Username taken');
+
+  users.push({ username, password: pass });
+  saveUsers(users);
+  alert('Account created! Please login.');
+  showLogin();
+  document.getElementById('frmSignup').reset();
+});
+
+// ── App Core ──────────────────────────────────────────────
+let students = [];
+const STORAGE_KEY = `college_students_${getCurrentUser() || 'guest'}`;
+
+function loadStudents() { students = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+function saveStudents() { localStorage.setItem(STORAGE_KEY, JSON.stringify(students)); }
+
+function initApp() {
+  const username = getCurrentUser();
+  if (!username) return;
+
+  document.getElementById('authSection').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+
+  document.getElementById('welcomeUsername').textContent = username;
+  document.getElementById('profileUsername').value = username;
+
+  loadTheme();
+  loadStudents();
+  renderStudents();
+  updateStats();
+  renderCharts();
+  navigate(window.location.hash.slice(1) || 'home');
+}
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+  document.getElementById(`page-${page}`).classList.remove('hidden');
+
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.querySelector(`[href="#${page}"]`)?.classList.add('active');
+
+  window.location.hash = page;
+}
+
+// ── Student CRUD ──────────────────────────────────────────
+function renderStudents(filter = '') {
+  const tbody = document.getElementById('studentBody');
+  tbody.innerHTML = '';
+  const filtered = students.filter(s =>
+    s.name.toLowerCase().includes(filter.toLowerCase()) ||
+    s.roll.toLowerCase().includes(filter.toLowerCase()) ||
+    s.branch.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  document.getElementById('noData').classList.toggle('hidden', filtered.length > 0);
+
+  filtered.forEach((s, i) => {
+    const idx = students.indexOf(s);
+    const pred = predictPerformance(s.degree, s.semester, s.branch);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i+1}</td>
+      <td>${s.name}</td>
+      <td>${s.roll}</td>
+      <td>${s.degree}</td>
+      <td>${s.branch}</td>
+      <td>${s.semester}</td>
+      <td>${s.email}</td>
+      <td>${pred}</td>
+      <td class="actions">
+        <button class="btn btn-primary btn-small" onclick="editStudent(${idx})">Edit</button>
+        <button class="btn btn-danger btn-small" onclick="deleteStudent(${idx})">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function editStudent(idx) {
+  const s = students[idx];
+  ['name','roll','age','gender','degree','branch','semester','email','mobile','admissionYear'].forEach(f => {
+    document.getElementById(f).value = s[f];
+  });
+  document.getElementById('editIndex').value = idx;
+  document.getElementById('submitBtn').textContent = 'Update Student';
+}
+
+function deleteStudent(idx) {
+  if (!confirm('Delete this student record?')) return;
+  students.splice(idx, 1);
+  saveStudents();
+  renderStudents(document.getElementById('search').value);
+  updateStats();
+  renderCharts();
+}
+
+document.getElementById('studentForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const student = {
+    name: document.getElementById('name').value.trim(),
+    roll: document.getElementById('roll').value.trim(),
+    age: Number(document.getElementById('age').value),
+    gender: document.getElementById('gender').value,
+    degree: document.getElementById('degree').value,
+    branch: document.getElementById('branch').value.trim(),
+    semester: document.getElementById('semester').value,
+    email: document.getElementById('email').value.trim(),
+    mobile: document.getElementById('mobile').value.trim(),
+    admissionYear: Number(document.getElementById('admissionYear').value)
+  };
+
+  const editIdx = document.getElementById('editIndex').value;
+  if (editIdx !== '') {
+    students[Number(editIdx)] = student;
+    document.getElementById('editIndex').value = '';
+    document.getElementById('submitBtn').textContent = 'Add Student';
+  } else {
+    students.push(student);
+  }
+
+  saveStudents();
+  renderStudents(document.getElementById('search').value);
+  e.target.reset();
+  updateStats();
+  renderCharts();
+});
+
+// ── Mock Prediction ────────────────────────────────────────
+function predictPerformance(degree, sem, branch) {
+  const base = degree.includes('Tech') || degree === 'BCA' ? 85 : 70;
+  const semNum = parseInt(sem) || 1;
+  const score = base + semNum * 3 - (branch.length % 10);
+  if (score > 90) return 'Excellent 🌟';
+  if (score > 75) return 'Good 👍';
+  if (score > 60) return 'Average 📊';
+  return 'Needs Improvement ⚠️';
+}
+
+// ── Stats & Charts ────────────────────────────────────────
+function updateStats() {
+  document.getElementById('totalStudents').textContent = students.length;
+  const avg = students.reduce((sum,s)=>sum+s.age,0)/students.length||0;
+  document.getElementById('avgAge').textContent = avg.toFixed(1);
+
+  const programs = new Set(students.map(s=>s.degree)).size;
+  document.getElementById('uniquePrograms').textContent = programs;
+
+  const branches = new Set(students.map(s=>s.branch)).size;
+  document.getElementById('uniqueBranches').textContent = branches;
+}
+
+let progChart, branchChart;
+
+function renderCharts() {
+  const progCount = students.reduce((acc,s)=>{acc[s.degree]=(acc[s.degree]||0)+1; return acc;},{});
+  if (progChart) progChart.destroy();
+  progChart = new Chart(document.getElementById('programChart'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(progCount),
+      datasets: [{ data: Object.values(progCount), backgroundColor: ['#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6'] }]
+    },
+    options: { plugins: { legend: { position: 'bottom' }}, title: { display: true, text: 'Degree Program Distribution' } }
+  });
+
+  const branchCount = students.reduce((acc,s)=>{acc[s.branch]=(acc[s.branch]||0)+1; return acc;},{});
+  if (branchChart) branchChart.destroy();
+  branchChart = new Chart(document.getElementById('branchChart'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(branchCount),
+      datasets: [{ label: 'Students', data: Object.values(branchCount), backgroundColor: '#6366f1' }]
+    },
+    options: { scales: { y: { beginAtZero: true } }, title: { display: true, text: 'Branch / Major Distribution' } }
+  });
+}
+
+// ── Profile & Theme ───────────────────────────────────────
+document.getElementById('profileForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const np = document.getElementById('newPassword').value;
+  const cp = document.getElementById('confirmNewPassword').value;
+
+  if (np && np !== cp) return alert('Passwords do not match');
+  if (np && np.length < 4) return alert('Password min 4 chars');
+
+  if (np) {
+    const users = getUsers();
+    const user = users.find(u => u.username === getCurrentUser());
+    if (user) {
+      user.password = np;
+      saveUsers(users);
+      alert('Password updated!');
+    }
+  } else {
+    alert('No changes made');
+  }
+  e.target.reset();
+});
+
+function toggleTheme() {
+  const theme = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', theme);
+  localStorage.setItem(THEME_KEY, theme);
+}
+
+function loadTheme() {
+  const theme = localStorage.getItem(THEME_KEY) || 'light';
+  document.body.setAttribute('data-theme', theme);
+}
+
+// Auto-login check
+if (getCurrentUser()) initApp();
+</script>
+</body>
+</html>
